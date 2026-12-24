@@ -56,7 +56,8 @@ echo "statusdict begin 16#46 sendpcmd = flush end" |pap -p 'LaserWriter'
 ### Check engine status
 
 ```sh
-echo "'"statusdict begin printerstatus end dup 0 ge exch 16#04000000 and 0 ne and = flush" |pap -p 'LaserWriter'```
+echo "'"statusdict begin printerstatus end dup 0 ge exch 16#04000000 and 0 ne and = flush" |pap -p 'LaserWriter'
+```
 
 Returns:
 
