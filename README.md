@@ -56,7 +56,7 @@ echo "statusdict begin 16#46 sendpcmd = flush end" |pap -p 'LaserWriter'
 ### Check engine status
 
 ```sh
-echo "'"statusdict begin printerstatus end dup 0 ge exch 16#04000000 and 0 ne and = flush" |pap -p 'LaserWriter'
+echo "statusdict begin printerstatus end dup 0 ge exch 16#04000000 and 0 ne and = flush" |pap -p 'LaserWriter'
 ```
 
 Returns:
@@ -106,11 +106,11 @@ This perl script patches dumps of your own ROMs, amending the behavior:
 
 To see which revision you have, send this to the printer:
 
-```postscript
-(revision: ) print statusdict /revision get == flush
+```sh
+echo "(revision: ) print statusdict /revision get == flush" |pap -p 'LaserWriter'
 ```
 
-Any other version is currently refused, because the patch addresses only fit this one.
+Any other version is currently refused, because the patch's addresses only fit this one.
 
 ### Usage
 
