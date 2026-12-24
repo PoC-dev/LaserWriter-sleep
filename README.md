@@ -132,8 +132,9 @@ You need Perl 5 (core modules only) and an EPROM programmer.
 
 4. Burn the four files and replace the chips with the matching part numbers. Always replace all four together. Keep the originals: putting them back undoes the patch.
 
-Chips are recognised by content, so file names and order don't matter.
-The other four chips (342-0560, -0561, -0564, -0565) stay as they are.
+Chips are recognised by content, so file names and order don't matter. The other four chips (342-0560, -0561, -0564, -0565) stay as they are.
+
+> **Note:** The II NTX uses mask programmed ROMs, so 1:1 replacement with standard EPROMs or flash ROMs needs adapters because of different pinouts. Once I have tested this, I'll update this document accordingly.
 
 ### Safeguards
 
