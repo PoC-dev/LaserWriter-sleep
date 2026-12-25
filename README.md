@@ -2,9 +2,9 @@
 
 This project describes a fuser power saver for the original Apple LaserWriter (Plus) — Canon CX engine — and select PostScript enabled LaserWriter II series — Canon SX engine.
 
-The LaserWriter's Canon engines can switch their fusers off purely by software, but the original firmware does not implement the functionality. Apparently, saving power wasn't interesting in the 1980s.
+The LaserWriter's Canon engines can switch their fusers off purely by software, but not all firmware implements the functionality. Apparently, saving power wasn't interesting in the 1980s. But the later IIf and IIg models feature a fuser sleep mode by default.
 
-Tested on a LaserWriter Plus (Canon CX engine) and a LaserWriter II NTX (Canon SX engine). It needs the `sendpcmd` operator, which I found in PostScript 38 and 47.
+Tested on a LaserWriter Plus (Canon CX engine), a LaserWriter II NTX and a LaserWriter IIf (both Canon SX engine).
 
 ## License
 The code is licensed under the *BSD 2-Clause Plus Patent License*.
@@ -29,17 +29,52 @@ DISCLAIMER
 
 THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDERS OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-This README's content is subject to the [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) license, also known as *Attribution-ShareAlike 4.0 International*.
+The content of this README and of [ROM-PATCHING.md](ROM-PATCHING.md) is subject to the [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) license, also known as *Attribution-ShareAlike 4.0 International*.
 
 ---
+
+## Compatibility
+
+| Model | Engine | ROM | PostScript | Sleep and wake commands | `sleephook.ps` | ROM patch |
+|---|---|---|---|---|---|---|
+| LaserWriter | CX | 1.0 | 23.0 | Unknown | Unknown | — |
+| LaserWriter | CX | 2.0 | 38.0 | Expected (a) | Expected (a) | — |
+| LaserWriter | CX | 3.0 | 47.0 | Expected (a) | Expected (b) | — |
+| LaserWriter Plus | CX | 1.0, 2.0 | 38.0 | Expected (c) | Expected (c) | — |
+| LaserWriter Plus | CX | 3.0 | 47.0, may report 42.2 | **Tested, works** (d) | Expected (b) | — |
+| LaserWriter IISC | SX | — | None (QuickDraw) | No | No | — |
+| LaserWriter II NT | SX | | 47.0 | Unknown | Unknown | — |
+| LaserWriter II NTX | SX | Revision 1 | 47.0 | **Tested, works** | **Tested, works** | `ntx-sleep.pl` (e) |
+| LaserWriter II NTX | SX | | 51.8 | Unknown | Unknown | — |
+| LaserWriter II NTX-J | SX | | 50.5 | Unknown | Unknown | — |
+| LaserWriter IIf, IIg | SX | 1.0 | 2010.113 | **Tested, works** (f) | No | `iif-iig-sleep.pl` (e) |
+| LaserWriter IIf, IIg | SX | 2.0 | 2010.130 | Expected (g) | No | `iif-iig-sleep.pl` (e) |
+
+- (a) The ROM contains all the names the commands and the hook need. Not tested.
+- (b) As (a). The hook also ran on the PostScript 47.0 code of the LaserWriter ROM in an emulator, with a simulated engine.
+- (c) I haven't seen a dump of these ROMs. They have the same PostScript version as the LaserWriter ROM 2.0.
+- (d) The commands and the automatic wake-up are tested, the sleep timer is not. The ROM version of the tested printer is assumed, not yet verified.
+- (e) Not yet tested on a real printer.
+- (f) Different commands, see [IIf/IIg](#iifiig). Tested on a IIf. The IIg uses the same ROMs.
+- (g) As (f), but not tested. The ROM contains the same operator.
+
+To see which PostScript version and revision you have, send this to the printer:
+
+```sh
+echo "version print ( revision ) print statusdict /revision get == flush" |pap -p 'LaserWriter'
+```
+
+The ROM versions of the CX models are taken from [this list on 68kMLA](https://68kmla.org/bb/threads/do-you-have-a-laserwriter-or-laserwriter-plus-help-wanted-identifying-some-roms.48863). I'm interested in results from the untested models.
 
 ## How it works
 
 In these examples, I'm using Netatalk on Linux to talk to the printer, but you can do this from a Mac, too. The *LaserWriter Printer Utility* allows you to directly send PostScript jobs to the printer selected in the Mac's Chooser.
 
-> **Note:** When sending the pure PostScript job, only use the text between the quotes. Everything else belongs to the Linux command.
+> **Note:** When sending the pure PostScript job via a Mac, only use the text between the quotes. Everything else belongs to the Linux command.
 
-### Enable sleep mode
+### LaserWriter, LaserWriter Plus and II NTX
+
+#### Enable sleep mode
 
 ```sh
 echo "statusdict begin 16#45 sendpcmd = flush end" |pap -p 'LaserWriter'
@@ -47,13 +82,13 @@ echo "statusdict begin 16#45 sendpcmd = flush end" |pap -p 'LaserWriter'
 
 > **Note:** Power cycle resets the engine state to no sleep mode.
 
-### End sleep mode
+#### End sleep mode
 
 ```sh
 echo "statusdict begin 16#46 sendpcmd = flush end" |pap -p 'LaserWriter'
 ```
 
-### Check engine status
+#### Check engine status
 
 ```sh
 echo "statusdict begin printerstatus end dup 0 ge exch 16#04000000 and 0 ne and = flush" |pap -p 'LaserWriter'
@@ -64,12 +99,57 @@ Returns:
 - `true`: Sleeps
 - `false`: Doesn't sleep.
 
-### Caveats
+#### Caveats
 
 - Opening and closing the cover ends sleep mode.
-- Trying to print something while sleep mode is enabled will result in a printer error. See below for making this Half-automatic.
+- Trying to print something while sleep mode is enabled will result in a printer error. See below for making this half-automatic.
+
+### IIf/IIg
+
+The IIf and IIg don't have the `sendpcmd` operator. `SendCommand` in the built-in `DiagnosticProcs` resource does the same job.
+
+Unlike the older models, their firmware has a sleep timer: 4 hours in ROM 1.0, 2 hours in ROM 2.0. The commands below are for switching the fuser off earlier.
+
+#### Enable sleep mode
+
+```sh
+echo '/DiagnosticProcs /ProcSet findresource /SendCommand get 16#45 exch exec = flush' |pap -p 'LaserWriter IIf'
+```
+
+#### End sleep mode
+
+```sh
+echo '/DiagnosticProcs /ProcSet findresource /SendCommand get 16#46 exch exec = flush' |pap -p 'LaserWriter IIf'
+```
+
+Both return the engine's reply as a number. It shows the state at the moment the command arrived:
+
+- `0`: The engine was awake and ready. This is the normal reply to the sleep command.
+- `4`: The engine was asleep. This is the normal reply to the wake command.
+- `128`: The engine doesn't know the command.
+- `255`: The engine didn't answer.
+
+#### Check engine status
+
+```sh
+echo '/DiagnosticProcs /ProcSet findresource /SendCommand get 1 exch exec dup 255 ne exch 4 and 0 ne and = flush' |pap -p 'LaserWriter IIf'
+```
+
+Returns:
+
+- `true`: Sleeps
+- `false`: Doesn't sleep, or the engine didn't answer.
+
+#### Caveats
+
+- If you enable sleep mode with the command, end it with the command before you print. Otherwise the printer hangs with the status "waiting" and accepts no further jobs, not even the wake command.
+- To get out of this, open and close the cover. This ends sleep mode, and the page is printed after a while. A power cycle also helps, but the page is lost.
+- According to the ROM code, the firmware wakes the engine by itself when its own timer has put it to sleep. Not yet tested.
+- `sleephook.ps` won't work here: No PostScript code runs while the printer waits for a job.
 
 ## Half-automatic power save and wake up
+
+> **Note:** See compatibility table at top on which printers this will work.
 
 Sending the following PostScript job installs a resident hook into the PostScript interpreter's `watchstreams` loop target.
 
@@ -83,68 +163,34 @@ You can send the `sleephook.ps` file to the printer to install the hook.
 pap -p 'LaserWriter' < sleephook.ps
 ```
 
-> **Note:** A power cycle deletes the routine: no power saving. If you want to change the sleep time, you need to power cycle and send the amended `sleephook.ps` once more. Not extensively real-world tested, yet; works for me on a LaserWriter II NTX.
+> **Note:** A power cycle deletes the routine: no automatic power saving afterwards. If you want to change the sleep time, you need to power cycle and send the amended `sleephook.ps` once more. Not extensively real-world tested, yet; works for me on a LaserWriter II NTX.
 
 ---
 
-## `ntx-sleep.pl` — patch ROM dumps for the LaserWriter II NTX
+## ROM patching
 
-> **Status: tested in a 68k emulator with a simulated engine. Not yet tested on a real printer.**
+> **Status: tested in a 68k emulator only, not yet on a real printer. See [ROM-PATCHING.md](ROM-PATCHING.md) for details.**
 
-This perl script patches dumps of your own ROMs, amending the behavior:
-
-- Switches the fuser off after a set time without a page (engine command 0x45).
-- Changes the Ready LED every 2 seconds while the fuser is off (slow blink).
-- Wakes the engine before the next page (0x46). The original firmware then handles the warm-up, reporting "PrinterError: warming up" until it's ready.
-- Blinks the Ready LED twice a second while the fuser warms up.
+On the II NTX, automatic power save without sending a job after each power-on needs patched ROMs. On the IIf and IIg, a patch is only needed for a shorter time, because the firmware has no setting for it.
 
 > **Note:** You need to be able to write your own ROMs!
 
-| Firmware | Chips to patch |
-|---|---|
-| NTX revision 1, PostScript 47.0 | 342-0562, 342-0563, 342-0566, 342-0567 |
+The following scripts patch dumps of your own ROMs:
 
-To see which revision you have, send this to the printer:
+| Script | Printer | What it does |
+|---|---|---|
+| `ntx-sleep.pl` | II NTX | Adds a sleep timer and automatic wake-up |
+| `iif-iig-sleep.pl` | IIf, IIg | Shortens the built-in sleep timer |
 
-```sh
-echo "(revision: ) print statusdict /revision get == flush" |pap -p 'LaserWriter'
-```
+See [ROM-PATCHING.md](ROM-PATCHING.md) for how to use them, and for how to read and replace the ROM chips.
 
-Any other version is currently refused, because the patch's addresses only fit this one.
+---
 
-### Usage
-
-You need Perl 5 (core modules only) and an EPROM programmer.
-
-1. Read the four chips listed above.
-2. Check the dumps:
-
-   ```sh
-   perl ntx-sleep.pl -n *.bin
-   ```
-
-3. Write the patched files, here with a 20 minute timer (default: 12):
-
-   ```sh
-   mkdir patched
-   perl ntx-sleep.pl -m 20 -o patched *.bin
-   ```
-
-4. Burn the four files and replace the chips with the matching part numbers. Always replace all four together. Keep the originals: putting them back undoes the patch.
-
-Chips are recognised by content, so file names and order don't matter. The other four chips (342-0560, -0561, -0564, -0565) stay as they are.
-
-> **Note:** The II NTX uses mask programmed ROMs, so 1:1 replacement with standard EPROMs or flash ROMs needs adapters because of different pinouts. Once I have tested this, I'll update this document accordingly.
-
-### Safeguards
-
-Nothing is written to the files unless all four chips match a known SHA-256, the ROM's own checksums are correct and the area for the new code is empty. The ROM checksums are recalculated, so the power-on self-test accepts the patched chips.
-
-### ROM images
+## ROM images
 
 This repository contains no Apple firmware. Please don't ask for ROM images or
 attach them to issues.
 
 ---
 
-poc@pocnet.net, 2026-12-24
+poc@pocnet.net, 2026-12-26
