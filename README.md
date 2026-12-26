@@ -40,8 +40,8 @@ The content of this README and of [ROM-PATCHING.md](ROM-PATCHING.md) is subject 
 | LaserWriter | CX | 1.0 | 23.0 | Unknown | Unknown | — |
 | LaserWriter | CX | 2.0 | 38.0 | Expected (a) | Expected (a) | — |
 | LaserWriter | CX | 3.0 | 47.0 | Expected (a) | Expected (b) | — |
-| LaserWriter Plus | CX | 1.0, 2.0 | 38.0 | Expected (c) | Expected (c) | — |
-| LaserWriter Plus | CX | 3.0 | 47.0, may report 42.2 | **Tested, works** (d) | Expected (b) | — |
+| LaserWriter Plus | CX | 1.0, 2.0 | 38.0 | **Tested, works** (c) | **Tested, works** (c) | — |
+| LaserWriter Plus | CX | 3.0 | 47.0, may report 42.2 | Expected (d) | Expected (d) | — |
 | LaserWriter IISC | SX | — | None (QuickDraw) | No | No | — |
 | LaserWriter II NT | SX | | 47.0 | Unknown | Unknown | — |
 | LaserWriter II NTX | SX | Revision 1 | 47.0 | **Tested, works** | **Tested, works** | `ntx-sleep.pl` (e) |
@@ -50,10 +50,10 @@ The content of this README and of [ROM-PATCHING.md](ROM-PATCHING.md) is subject 
 | LaserWriter IIf, IIg | SX | 1.0 | 2010.113 | **Tested, works** (f) | No | `iif-iig-sleep.pl` (e) |
 | LaserWriter IIf, IIg | SX | 2.0 | 2010.130 | Expected (g) | No | `iif-iig-sleep.pl` (e) |
 
-- (a) The ROM contains all the names the commands and the hook need. Not tested.
+- (a) The ROM of the LaserWriter with this PostScript version contains all the names the commands and the hook need. Not tested.
 - (b) As (a). The hook also ran on the PostScript 47.0 code of the LaserWriter ROM in an emulator, with a simulated engine.
-- (c) I haven't seen a dump of these ROMs. They have the same PostScript version as the LaserWriter ROM 2.0.
-- (d) The commands and the automatic wake-up are tested, the sleep timer is not. The ROM version of the tested printer is assumed, not yet verified.
+- (c) Tested with PostScript 38.0, revision 2.
+- (d) I haven't seen a dump of this ROM. The LaserWriter ROM 3.0 has the same PostScript version, see (b).
 - (e) Not yet tested on a real printer.
 - (f) Different commands, see [IIf/IIg](#iifiig). Tested on a IIf. The IIg uses the same ROMs.
 - (g) As (f), but not tested. The ROM contains the same operator.
@@ -163,7 +163,7 @@ You can send the `sleephook.ps` file to the printer to install the hook.
 pap -p 'LaserWriter' < sleephook.ps
 ```
 
-> **Note:** A power cycle deletes the routine: no automatic power saving afterwards. If you want to change the sleep time, you need to power cycle and send the amended `sleephook.ps` once more. Not extensively real-world tested, yet; works for me on a LaserWriter II NTX.
+> **Note:** A power cycle deletes the routine: no automatic power saving afterwards. If you want to change the sleep time, you need to power cycle and send the amended `sleephook.ps` once more. Not extensively real-world tested, yet; works for me on a LaserWriter II NTX and a LaserWriter Plus.
 
 ---
 
